@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}คำพ้องความหมาย{% endblock %}
+{% block active_home %}active{% endblock %}
+
+{% block content %}
+
+<div class="hero">
+  <div class="avatar">
+    <span class="avatar-title">พ้อง</span>
+    <span class="avatar-sub">ความหมาย</span>
+  </div>
+
+  <div class="nav-btns">
+    <a class="nav-pill" href="/dictionary">
+      <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+      ตารางแสดงคำศัพท์
+    </a>
+
+    <a class="nav-pill" href="/poem">
+      <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M12 20h9"/>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+      </svg>
+      แต่งกลอนแปด
+    </a>
+  </div>
+
+  <div class="search-wrap">
+    <input class="search-input" id="wordInput" type="text"
+      placeholder="พิมพ์คำที่ค้นหาที่นี่ . . ." autocomplete="off" />
+    <span class="search-icon">⌕</span>
+  </div>
+
+  <p class="search-hint" id="hint">คลิกที่ข้อความเพื่อคัดลอก</p>
+
+  <div class="results" id="results"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+let timer;
+const input   = document.getElementById('wordInput');
+const results = document.getElementById('results');
+const hint    = document.getElementById('hint');
+
+function lookup(word) {
+  word = word.trim();
+  if (!word) {
+    results.innerHTML = '';
+    hint.textContent = 'คลิกที่ข้อความเพื่อคัดลอก';
+    return;
+  }
+  hint.textContent = 'กำลังค้นหา…';
+  fetch(`/api/synonym?word=${encodeURIComponent(word)}`)
+    .then(r => r.json())
+    .then(data => {
+      console.log(`ค้นหาคำว่า "${data.word}" สำเร็จ:`, data.synonyms.length, "คำพ้อง", data.synonyms); 
+      if (data.error || !data.synonyms?.length) {
+        results.innerHTML = `<div class="empty-msg">ไม่พบคำพ้องสำหรับ "<strong>${word}</strong>"</div>`;
+        hint.textContent = '';
+        return;
+      }
+      hint.textContent = 'คลิกที่คำเพื่อคัดลอก';
+      results.innerHTML =
+        `<div class="result-header">คำพ้องของ 
+          <strong>${data.word}</strong> — ${data.synonyms.length} คำ
+        </div>` + `<div class="tags">${data.synonyms.map(s =>
+          `<span class="tag" onclick="copyTag(this,'${s.replace(/'/g,"&#39;")}')">${s}</span>`
+        ).join('')}</div>`;
+    })
+    .catch(() => {
+      results.innerHTML = `<div class="empty-msg" style="color:var(--err)">เชื่อมต่อ API ไม่ได้</div>`;
+      hint.textContent = '';
+    });
+}
+
+function copyTag(el, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    el.classList.add('copied');
+    setTimeout(() => el.classList.remove('copied'), 900);
+  });
+}
+
+input.addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => lookup(input.value), 300);
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    clearTimeout(timer);
+    lookup(input.value);
+  }
+});
+
+</script>
+
+{% endblock %}
